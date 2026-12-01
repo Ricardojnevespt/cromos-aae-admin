@@ -70,9 +70,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
 <section id="loginView" class="login card">
   <h2>Entrar</h2>
   <p class="muted" style="margin-top:0">Só para o administrador do clube.</p>
-  <label for="em">Email</label><input id="em" class="txt" type="email" autocomplete="username">
-  <label for="pw">Palavra-passe</label><input id="pw" class="txt" type="password" autocomplete="current-password">
-  <div class="row" style="margin-top:14px"><button class="btn" id="loginBtn">Entrar</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="loginBtn" style="width:100%">Entrar com Google</button></div>
   <div class="err" id="loginErr"></div>
 </section>
 
@@ -134,35 +132,22 @@ function parseNums(str) {
   return [...out].sort((a, b) => a - b);
 }
 
-/* ---- Autenticação (Firebase Auth por REST, email e palavra-passe) ---- */
-const AUTH_KEY = "aae-admin-auth";
-let auth = null; try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
-async function login(email, password) {
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${CFG.apiKey}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
-  const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || "LOGIN");
-  auth = { idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + (+j.expiresIn - 60) * 1000, email: j.email };
-  try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {}
-}
-async function token() {
-  if (!auth) throw new Error("NOAUTH");
-  if (Date.now() < auth.exp) return auth.idToken;
-  const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${CFG.apiKey}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(auth.refreshToken) });
-  const j = await r.json(); if (!r.ok) { logout(); throw new Error("NOAUTH"); }
-  auth.idToken = j.id_token; auth.refreshToken = j.refresh_token; auth.exp = Date.now() + (+j.expires_in - 60) * 1000;
-  try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {}
-  return auth.idToken;
-}
-function logout() { auth = null; try { localStorage.removeItem(AUTH_KEY); } catch (e) {} show(false); }
+/* ---- Autenticação: conta Google (Firebase Auth, carregado no fim da página) ---- */
+let currentUser = null;
+async function token() { if (!currentUser) throw new Error("NOAUTH"); return currentUser.getIdToken(); }
 function show(on) { $("loginView").classList.toggle("hidden", on); $("appView").classList.toggle("hidden", !on); $("logout").classList.toggle("hidden", !on); $("reload").classList.toggle("hidden", !on); }
-const LOGIN_ERR = { INVALID_LOGIN_CREDENTIALS: "Email ou palavra-passe errados.", INVALID_PASSWORD: "Palavra-passe errada.", EMAIL_NOT_FOUND: "Este email não tem conta.", USER_DISABLED: "Conta desativada.", TOO_MANY_ATTEMPTS_TRY_LATER: "Demasiadas tentativas. Espera um pouco." };
 $("loginBtn").onclick = async () => {
   $("loginErr").textContent = "";
-  try { await login($("em").value.trim(), $("pw").value); $("pw").value = ""; show(true); loadAll(); }
-  catch (e) { $("loginErr").textContent = LOGIN_ERR[e.message.split(" ")[0]] || "Não foi possível entrar (" + e.message + ")."; }
+  if (!window.AAE_AUTH) { $("loginErr").textContent = "A carregar… tenta outra vez dentro de um segundo."; return; }
+  try { await window.AAE_AUTH.login(); }
+  catch (e) { $("loginErr").textContent = "Não foi possível entrar (" + (e.code || e.message) + ")."; }
 };
-$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
-$("logout").onclick = logout;
+$("logout").onclick = () => window.AAE_AUTH && window.AAE_AUTH.logout();
 $("reload").onclick = () => loadAll();
+window.addEventListener("aae-auth", e => {
+  currentUser = e.detail;
+  if (currentUser) { show(true); loadAll(); } else { ALL = []; show(false); }
+});
 
 /* ---- Dados ---- */
 let ALL = [];
@@ -194,7 +179,9 @@ async function loadAll() {
     renderStats(); renderAlbums(); if (!$("qOut").classList.contains("hidden")) runSearch();
   } catch (e) {
     if (e.message === "NOAUTH") return;
-    $("loadedAt").textContent = e.message === "SEM_PERMISSAO" ? "Esta conta não tem permissão de administrador. Confirma o UID nas regras do Firestore." : "Erro a carregar: " + e.message;
+    $("loadedAt").innerHTML = e.message === "SEM_PERMISSAO"
+      ? `Esta conta Google ainda não tem permissão de administrador. Põe este UID nas regras do Firestore: <code>${esc(currentUser.uid)}</code>`
+      : "Erro a carregar: " + esc(e.message);
   }
 }
 
@@ -295,7 +282,25 @@ document.querySelector(".tabs").addEventListener("click", e => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
   ["stats", "search", "albums"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
 });
-if (auth) { show(true); loadAll(); } else show(false);
+show(false);
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const app = initializeApp({ apiKey: CFG.apiKey, authDomain: CFG.projectId + ".firebaseapp.com", projectId: CFG.projectId });
+const auth = getAuth(app);
+await setPersistence(auth, browserLocalPersistence).catch(() => {});
+getRedirectResult(auth).catch(err => { $("loginErr").textContent = "Não foi possível entrar (" + (err.code || err.message) + ")."; });
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+window.AAE_AUTH = {
+  login: async () => {
+    try { await signInWithPopup(auth, provider); }
+    catch (e) { if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") await signInWithRedirect(auth, provider); else throw e; }
+  },
+  logout: () => signOut(auth)
+};
+onAuthStateChanged(auth, u => window.dispatchEvent(new CustomEvent("aae-auth", { detail: u })));
 </script>
 </body>
 </html>
