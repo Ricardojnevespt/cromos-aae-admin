@@ -79,6 +79,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
     <button data-t="stats" class="on">Estatísticas</button>
     <button data-t="search">Quem tem?</button>
     <button data-t="albums">Cadernetas</button>
+    <button data-t="backup">Cópias</button>
   </nav>
   <main>
     <p class="muted" id="loadedAt"></p>
@@ -99,6 +100,25 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
         <p class="muted" style="margin-bottom:0">Para cada número mostra quem o tem repetido (pode trocar), quem o tem e quem ainda precisa.</p>
       </div>
       <div class="card hidden" id="qOut"></div>
+    </section>
+
+    <section id="t-backup" class="hidden">
+      <div class="card">
+        <h2>Cópia agora</h2>
+        <p class="muted" style="margin-top:0">Descarrega um ficheiro com todas as cadernetas, tal como estão neste momento. As cópias diárias automáticas ficam no repositório privado <b>cromos-aae-backups</b>, na pasta backups.</p>
+        <button class="btn" id="bkDown">Descarregar cópia de todas</button>
+      </div>
+      <div class="card">
+        <h2>Repor a partir de ficheiro</h2>
+        <p class="muted" style="margin-top:0">Escolhe um ficheiro de cópia (.json), seleciona as cadernetas a repor e confirma. Cada caderneta reposta fica exatamente como estava nessa cópia. As outras não mudam.</p>
+        <input type="file" id="bkFile" accept=".json,application/json">
+        <div id="bkPick" class="hidden" style="margin-top:12px">
+          <p class="muted" id="bkInfo"></p>
+          <input id="bkQ" class="txt" placeholder="Filtrar pelo nome" style="margin-bottom:8px">
+          <div id="bkList" style="max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px"></div>
+          <div class="row" style="margin-top:10px"><button class="btn" id="bkRestore">Repor selecionadas</button><span class="muted" id="bkSel"></span></div>
+        </div>
+      </div>
     </section>
 
     <section id="t-albums" class="hidden">
@@ -150,7 +170,7 @@ window.addEventListener("aae-auth", e => {
 });
 
 /* ---- Dados ---- */
-let ALL = [];
+let ALL = [], RAW = [];
 const sv = (f, k) => f[k] && f[k].stringValue;
 function parseDoc(d) {
   const f = d.fields || {}, id = d.name.split("/").pop();
@@ -166,14 +186,15 @@ function parseDoc(d) {
 async function loadAll() {
   $("loadedAt").textContent = "A carregar…";
   try {
-    const out = []; let page = "";
+    const out = [], raw = []; let page = "";
     do {
       const url = `https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/families?pageSize=300${page ? "&pageToken=" + encodeURIComponent(page) : ""}`;
       const r = await fetch(url, { headers: { Authorization: "Bearer " + await token() } });
       if (r.status === 403) throw new Error("SEM_PERMISSAO");
       if (!r.ok) throw new Error("HTTP " + r.status);
-      const j = await r.json(); (j.documents || []).forEach(d => { const p = parseDoc(d); if (p) out.push(p); }); page = j.nextPageToken || "";
+      const j = await r.json(); (j.documents || []).forEach(d => { raw.push(d); const p = parseDoc(d); if (p) out.push(p); }); page = j.nextPageToken || "";
     } while (page);
+    RAW = raw;
     ALL = out.filter(a => a.have > 0 || a.name);
     $("loadedAt").textContent = `${ALL.length} cadernetas · atualizado às ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`;
     renderStats(); renderAlbums(); if (!$("qOut").classList.contains("hidden")) runSearch();
@@ -276,11 +297,54 @@ $("albList").addEventListener("click", e => {
   navigator.clipboard.writeText(`Link para recuperar a caderneta de cromos AAE (abre no telemóvel e confirma):\n${CFG.appUrl}#f=${b.dataset.copy}`).then(() => toast("Link copiado"), () => toast("Não foi possível copiar"));
 });
 
+/* ---- Cópias de segurança ---- */
+$("bkDown").onclick = () => {
+  if (!RAW.length) { toast("Ainda não há dados carregados."); return; }
+  const blob = new Blob([JSON.stringify({ project: CFG.projectId, createdAt: new Date().toISOString(), count: RAW.length, documents: RAW })], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `cromos-aae-copia-${new Date().toISOString().slice(0, 16).replace(":", "h")}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+let BK = [];
+$("bkFile").onchange = async () => {
+  const f = $("bkFile").files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!Array.isArray(j.documents)) throw 0;
+    BK = j.documents.map(d => ({ d, p: parseDoc(d) })).filter(x => x.p && (x.p.have || x.p.name));
+    $("bkInfo").textContent = `Cópia de ${j.createdAt ? fmtDT(j.createdAt) : "data desconhecida"} · ${BK.length} cadernetas`;
+    $("bkPick").classList.remove("hidden"); renderBk();
+  } catch (e) { toast("Este ficheiro não é uma cópia válida."); }
+};
+function renderBk() {
+  const q = $("bkQ").value.trim().toLowerCase();
+  $("bkList").innerHTML = BK.map((x, i) => {
+    if (q && !x.p.name.toLowerCase().includes(q)) return "";
+    const now = ALL.find(a => a.id === x.p.id);
+    return `<label style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:flex-start"><input type="checkbox" data-i="${i}" ${x.sel ? "checked" : ""}><span><b>${esc(x.p.name || "(sem nome)")}</b><br><span class="muted">Na cópia: ${x.p.have} cromos · agora: ${now ? now.have + " cromos" : "não existe"}</span></span></label>`;
+  }).join("");
+  const n = BK.filter(x => x.sel).length; $("bkSel").textContent = n ? `${n} selecionada${n > 1 ? "s" : ""}` : "";
+}
+$("bkQ").addEventListener("input", renderBk);
+$("bkList").addEventListener("change", e => { const c = e.target.closest("[data-i]"); if (c) { BK[+c.dataset.i].sel = c.checked; renderBk(); } });
+$("bkRestore").onclick = async () => {
+  const sel = BK.filter(x => x.sel); if (!sel.length) { toast("Seleciona pelo menos uma caderneta."); return; }
+  if (!confirm(`Repor ${sel.length} caderneta(s) como estavam nesta cópia? O que foi marcado depois dessa data nessas cadernetas perde-se.`)) return;
+  let ok = 0, fail = 0;
+  for (const x of sel) {
+    try {
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/families/${x.p.id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await token() }, body: JSON.stringify({ fields: x.d.fields }) });
+      if (!r.ok) throw 0; ok++;
+    } catch (e) { fail++; }
+  }
+  toast(`Repostas ${ok}${fail ? " · falharam " + fail : ""}. Os telemóveis atualizam sozinhos.`);
+  BK.forEach(x => x.sel = false); renderBk(); loadAll();
+};
+
 /* ---- Navegação ---- */
 document.querySelector(".tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["stats", "search", "albums"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
+  ["stats", "search", "albums", "backup"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
 });
 show(false);
 </script>
