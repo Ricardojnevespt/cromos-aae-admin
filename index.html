@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Cromos AAE · Administração</title>
+<meta name="theme-color" content="#231F20">
+<style>
+:root{--ink:#231F20;--mid:#696667;--soft:#B7B6B6;--line:#dcdbdb;--paper:#fff;--bg:#f3f3f3}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px)}
+header h1{margin:0;font-size:17px;letter-spacing:.06em;text-transform:uppercase;flex:1;line-height:1.15}
+header small{display:block;font-size:11px;color:var(--soft);letter-spacing:.12em}
+header button{background:none;border:1.5px solid var(--soft);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700}
+.tabs{display:flex;gap:6px;padding:10px 16px 0;max-width:980px;margin:0 auto;overflow-x:auto}
+.tabs button{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:7px 14px;font-weight:700;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:#fff}
+main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.muted{color:var(--mid);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:12px;color:var(--mid);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.chart{width:100%;height:auto;display:block}
+.chart text{font-size:10px;fill:var(--mid);font-family:inherit}
+.chart .v{fill:var(--ink);font-weight:700}
+input.txt{width:100%;border:2px solid var(--ink);border-radius:10px;padding:10px 12px;background:#fff;font-size:16px}
+.btn{border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.small{padding:5px 10px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mid)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border:1.5px solid var(--ink);border-radius:99px;padding:2px 9px;margin:2px 4px 2px 0;font-size:13px;font-weight:600;background:#fff}
+.pill.dark{background:var(--ink);color:#fff}
+.res-n{border-top:2px solid var(--ink);padding-top:10px;margin-top:12px}
+.res-n h3{margin:0 0 6px;font-size:18px}
+.lab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mid);margin-top:6px}
+.login{max-width:380px;margin:40px auto}
+.login label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.err{color:#b3261e;font-weight:600;font-size:14px;min-height:20px;margin-top:8px}
+.tblwrap{overflow-x:auto}
+details{border-bottom:1px solid var(--line);padding:8px 0}
+details summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-weight:700;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details .body{padding:8px 0 4px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;background:var(--bg);padding:2px 5px;border-radius:5px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <svg width="40" height="36" viewBox="0 0 120 106" aria-hidden="true"><polygon points="60,2 118,104 2,104" fill="#fff"/><polygon points="60,8 112,100 8,100" fill="none" stroke="#231F20" stroke-width="5"/><polygon points="60,20 101,94 19,94" fill="none" stroke="#231F20" stroke-width="2.5"/><polygon points="60,27 95,90 25,90" fill="none" stroke="#231F20" stroke-width="2.5"/><path d="M44 74 L55 36 H59 V74 H53 V66 H48.5 L46.8 74 Z M53 60 V47 L49.8 60 Z" fill="#231F20"/><path d="M76 74 L65 36 H61 V74 H67 V66 H71.5 L73.2 74 Z M67 60 V47 L70.2 60 Z" fill="#231F20"/><text x="60" y="86" text-anchor="middle" font-family="Arial" font-weight="700" font-size="10.5" fill="#231F20">ESPINHO</text></svg>
+  <h1>Cromos AAE<small>Administração</small></h1>
+  <button id="reload" class="hidden">Atualizar</button>
+  <button id="logout" class="hidden">Sair</button>
+</header>
+
+<section id="loginView" class="login card">
+  <h2>Entrar</h2>
+  <p class="muted" style="margin-top:0">Só para o administrador do clube.</p>
+  <label for="em">Email</label><input id="em" class="txt" type="email" autocomplete="username">
+  <label for="pw">Palavra-passe</label><input id="pw" class="txt" type="password" autocomplete="current-password">
+  <div class="row" style="margin-top:14px"><button class="btn" id="loginBtn">Entrar</button></div>
+  <div class="err" id="loginErr"></div>
+</section>
+
+<div id="appView" class="hidden">
+  <nav class="tabs">
+    <button data-t="stats" class="on">Estatísticas</button>
+    <button data-t="search">Quem tem?</button>
+    <button data-t="albums">Cadernetas</button>
+  </nav>
+  <main>
+    <p class="muted" id="loadedAt"></p>
+
+    <section id="t-stats">
+      <div class="kpis" id="kpis"></div>
+      <div class="card"><h2>Utilizadores ativos por dia (últimos 30 dias)</h2><div id="chActive"></div></div>
+      <div class="card"><h2>Novas cadernetas por dia (últimos 30 dias)</h2><div id="chNew"></div></div>
+      <div class="card"><h2>Caderneta completa: quantos cromos cada um tem</h2><div id="chDist"></div></div>
+      <div class="card"><h2>Cromos mais difíceis (menos pessoas têm)</h2><div id="hard"></div></div>
+      <div class="card"><h2>Cromos com mais repetidos</h2><div id="manyDup"></div></div>
+    </section>
+
+    <section id="t-search" class="hidden">
+      <div class="card">
+        <h2>Quem tem estes cromos?</h2>
+        <div class="row"><input id="q" class="txt" style="flex:1;min-width:180px" placeholder="Ex: 12, 45, 230-235" inputmode="text"><button class="btn" id="qGo">Procurar</button></div>
+        <p class="muted" style="margin-bottom:0">Para cada número mostra quem o tem repetido (pode trocar), quem o tem e quem ainda precisa.</p>
+      </div>
+      <div class="card hidden" id="qOut"></div>
+    </section>
+
+    <section id="t-albums" class="hidden">
+      <div class="card">
+        <h2>Cadernetas <span class="muted" id="albCount"></span></h2>
+        <input id="albQ" class="txt" placeholder="Procurar pelo nome" style="margin-bottom:8px">
+        <div id="albList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---- Configuração: mesmo projeto Firebase da app dos pais ---- */
+const CFG = { apiKey: "AIzaSyDmXXWQjr1fGOCgc1iAWMJltPo-i_aQ4mU", projectId: "cromos-aae-2026", appUrl: "https://ricardojnevespt.github.io/cromos-aae-2026/" };
+const N = 444;
+const GROUPS = [["Staff",1,11],["Mochinhos e Minis A",12,70],["Minis B Femininos",71,115],["Minis B Masculinos",116,156],["Infantis Femininos",157,175],["Infantis Masculinos",176,198],["Iniciados Femininos",199,218],["Iniciados Masculinos",219,235],["Cadetes Femininos",236,252],["Cadetes Masculinos",253,269],["Juvenis Femininos (A e B)",270,303],["Juvenis Masculinos",304,318],["Juniores Femininos",319,334],["Juniores Masculinos",335,348],["Sub-21 Femininos",349,368],["Sub-21 Masculinos",369,383],["Seniores Femininos",384,400],["Seniores Masculinos",401,419],["Masters Femininos",420,433],["Masters Masculinos",434,444]];
+const groupOf = n => (GROUPS.find(g => n >= g[1] && n <= g[2]) || ["?"])[0];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(m) { $("toast").textContent = m; $("toast").classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").classList.remove("show"), 2500); }
+function parseNums(str) {
+  const out = new Set();
+  (str || "").split(/[^0-9\-]+/).forEach(tok => {
+    if (!tok) return; const m = tok.match(/^(\d+)-(\d+)$/);
+    if (m) { let a = +m[1], b = +m[2]; if (a > b) [a, b] = [b, a]; for (let i = a; i <= b && i - a < 500; i++) if (i >= 1 && i <= N) out.add(i); }
+    else { const v = parseInt(tok, 10); if (v >= 1 && v <= N) out.add(v); }
+  });
+  return [...out].sort((a, b) => a - b);
+}
+
+/* ---- Autenticação (Firebase Auth por REST, email e palavra-passe) ---- */
+const AUTH_KEY = "aae-admin-auth";
+let auth = null; try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
+async function login(email, password) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${CFG.apiKey}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
+  const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || "LOGIN");
+  auth = { idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + (+j.expiresIn - 60) * 1000, email: j.email };
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {}
+}
+async function token() {
+  if (!auth) throw new Error("NOAUTH");
+  if (Date.now() < auth.exp) return auth.idToken;
+  const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${CFG.apiKey}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(auth.refreshToken) });
+  const j = await r.json(); if (!r.ok) { logout(); throw new Error("NOAUTH"); }
+  auth.idToken = j.id_token; auth.refreshToken = j.refresh_token; auth.exp = Date.now() + (+j.expires_in - 60) * 1000;
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {}
+  return auth.idToken;
+}
+function logout() { auth = null; try { localStorage.removeItem(AUTH_KEY); } catch (e) {} show(false); }
+function show(on) { $("loginView").classList.toggle("hidden", on); $("appView").classList.toggle("hidden", !on); $("logout").classList.toggle("hidden", !on); $("reload").classList.toggle("hidden", !on); }
+const LOGIN_ERR = { INVALID_LOGIN_CREDENTIALS: "Email ou palavra-passe errados.", INVALID_PASSWORD: "Palavra-passe errada.", EMAIL_NOT_FOUND: "Este email não tem conta.", USER_DISABLED: "Conta desativada.", TOO_MANY_ATTEMPTS_TRY_LATER: "Demasiadas tentativas. Espera um pouco." };
+$("loginBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await login($("em").value.trim(), $("pw").value); $("pw").value = ""; show(true); loadAll(); }
+  catch (e) { $("loginErr").textContent = LOGIN_ERR[e.message.split(" ")[0]] || "Não foi possível entrar (" + e.message + ")."; }
+};
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logout").onclick = logout;
+$("reload").onclick = () => loadAll();
+
+/* ---- Dados ---- */
+let ALL = [];
+const sv = (f, k) => f[k] && f[k].stringValue;
+function parseDoc(d) {
+  const f = d.fields || {}, id = d.name.split("/").pop();
+  if (f.moved && f.moved.booleanValue) return null;
+  const c = new Array(N + 1).fill(0); let have = 0, dups = 0;
+  for (let n = 1; n <= N; n++) { const v = f["n" + n] ? +f["n" + n].integerValue || 0 : 0; c[n] = v; if (v) have++; if (v > 1) dups += v - 1; }
+  let act = { d: [], tr: 0 }, res = [], hist = [];
+  try { const a = JSON.parse(sv(f, "act") || "null"); if (a && Array.isArray(a.d)) act = a; } catch (e) {}
+  try { const r = JSON.parse(sv(f, "res") || "[]"); if (Array.isArray(r)) res = r; } catch (e) {}
+  try { const h = JSON.parse(sv(f, "hist") || "[]"); if (Array.isArray(h)) hist = h; } catch (e) {}
+  return { id, name: sv(f, "name") || "", c, have, dups, act, res, hist, created: d.createTime, updated: d.updateTime };
+}
+async function loadAll() {
+  $("loadedAt").textContent = "A carregar…";
+  try {
+    const out = []; let page = "";
+    do {
+      const url = `https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/families?pageSize=300${page ? "&pageToken=" + encodeURIComponent(page) : ""}`;
+      const r = await fetch(url, { headers: { Authorization: "Bearer " + await token() } });
+      if (r.status === 403) throw new Error("SEM_PERMISSAO");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json(); (j.documents || []).forEach(d => { const p = parseDoc(d); if (p) out.push(p); }); page = j.nextPageToken || "";
+    } while (page);
+    ALL = out.filter(a => a.have > 0 || a.name);
+    $("loadedAt").textContent = `${ALL.length} cadernetas · atualizado às ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`;
+    renderStats(); renderAlbums(); if (!$("qOut").classList.contains("hidden")) runSearch();
+  } catch (e) {
+    if (e.message === "NOAUTH") return;
+    $("loadedAt").textContent = e.message === "SEM_PERMISSAO" ? "Esta conta não tem permissão de administrador. Confirma o UID nas regras do Firestore." : "Erro a carregar: " + e.message;
+  }
+}
+
+/* ---- Estatísticas ---- */
+const dayStr = d => d.toISOString().slice(0, 10);
+function lastDays(n) { const out = []; const t = new Date(); for (let i = n - 1; i >= 0; i--) { const d = new Date(t); d.setUTCDate(t.getUTCDate() - i); out.push(dayStr(d)); } return out; }
+function barChart(labels, values, opts) {
+  const W = 900, H = 200, pl = 28, pb = 24, pt = 16, max = Math.max(1, ...values), bw = (W - pl) / values.length;
+  const ticks = [0, Math.ceil(max / 2), max];
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title)}">`;
+  ticks.forEach(t => { const y = pt + (H - pt - pb) * (1 - t / max); s += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#e6e6e6"/><text x="${pl - 6}" y="${y + 3}" text-anchor="end">${t}</text>`; });
+  values.forEach((v, i) => {
+    const h = (H - pt - pb) * v / max, x = pl + i * bw + bw * 0.15, y = H - pb - h;
+    s += `<rect x="${x}" y="${y}" width="${bw * 0.7}" height="${Math.max(h, v ? 1 : 0)}" rx="2" fill="#231F20"><title>${esc(labels[i])}: ${v}</title></rect>`;
+    if (v && values.length <= 31 && h > 14) s += `<text class="v" x="${x + bw * 0.35}" y="${y - 3}" text-anchor="middle">${v}</text>`;
+    if (opts.every ? i % opts.every === 0 : true) s += `<text x="${x + bw * 0.35}" y="${H - 8}" text-anchor="middle">${esc(opts.fmt ? opts.fmt(labels[i]) : labels[i])}</text>`;
+  });
+  return s + "</svg>";
+}
+function renderStats() {
+  const days = lastDays(30), today = days[29], last7 = days.slice(23);
+  const activeOn = d => ALL.filter(a => a.act.d.includes(d)).length;
+  const active = days.map(activeOn);
+  const newOn = days.map(d => ALL.filter(a => (a.created || "").slice(0, 10) === d).length);
+  const act7 = ALL.filter(a => a.act.d.some(d => last7.includes(d))).length;
+  const new7 = ALL.filter(a => last7.includes((a.created || "").slice(0, 10))).length;
+  const avg = ALL.length ? Math.round(ALL.reduce((x, a) => x + a.have, 0) / ALL.length) : 0;
+  const trades = ALL.reduce((x, a) => x + (a.act.tr | 0), 0);
+  const complete = ALL.filter(a => a.have === N).length;
+  const pending = ALL.reduce((x, a) => x + a.res.length, 0);
+  const k = [[ALL.length, "Cadernetas"], [active[29], "Ativos hoje"], [act7, "Ativos 7 dias"], [ALL.length ? Math.round(act7 / ALL.length * 100) + "%" : "0%", "Taxa de uso 7 dias"], [new7, "Novas 7 dias"], [avg, "Média de cromos"], [complete, "Completas"], [trades, "Trocas registadas"], [pending, "Trocas combinadas"]];
+  $("kpis").innerHTML = k.map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+  const fmt = d => d.slice(8, 10) + "/" + d.slice(5, 7);
+  $("chActive").innerHTML = barChart(days, active, { title: "Ativos por dia", fmt, every: 3 });
+  $("chNew").innerHTML = barChart(days, newOn, { title: "Novas por dia", fmt, every: 3 });
+  const bins = ["0-49", "50-99", "100-149", "150-199", "200-249", "250-299", "300-349", "350-399", "400-443", "444"];
+  const dist = new Array(10).fill(0); ALL.forEach(a => { dist[a.have === N ? 9 : Math.min(8, Math.floor(a.have / 50))]++; });
+  $("chDist").innerHTML = barChart(bins, dist, { title: "Distribuição de cromos" });
+  const holders = new Array(N + 1).fill(0), dupTot = new Array(N + 1).fill(0);
+  ALL.forEach(a => { for (let n = 1; n <= N; n++) { if (a.c[n]) holders[n]++; if (a.c[n] > 1) dupTot[n] += a.c[n] - 1; } });
+  const nums = Array.from({ length: N }, (_, i) => i + 1);
+  const hard = nums.slice().sort((a, b) => holders[a] - holders[b] || a - b).slice(0, 15);
+  const many = nums.slice().sort((a, b) => dupTot[b] - dupTot[a] || a - b).filter(n => dupTot[n] > 0).slice(0, 15);
+  $("hard").innerHTML = ALL.length ? hard.map(n => `<span class="pill">${n} · ${holders[n]} têm</span>`).join("") : `<p class="muted">Sem dados.</p>`;
+  $("manyDup").innerHTML = many.length ? many.map(n => `<span class="pill dark">${n} · ${dupTot[n]} repetidos</span>`).join("") : `<p class="muted">Ainda não há repetidos registados.</p>`;
+}
+
+/* ---- Quem tem? ---- */
+function runSearch() {
+  const nums = parseNums($("q").value);
+  if (!nums.length) { toast("Escreve números entre 1 e 444."); return; }
+  const lines = [];
+  const html = nums.map(n => {
+    const dup = ALL.filter(a => a.c[n] > 1).sort((a, b) => b.c[n] - a.c[n]);
+    const has = ALL.filter(a => a.c[n] === 1);
+    const need = ALL.filter(a => !a.c[n]);
+    lines.push(`Cromo ${n}: repetido com ${dup.map(a => (a.name || "sem nome") + (a.c[n] > 2 ? " (" + (a.c[n] - 1) + ")" : "")).join(", ") || "ninguém"}`);
+    const pills = (arr, cls, extra) => arr.length ? arr.map(a => `<span class="pill ${cls}">${esc(a.name || "sem nome")}${extra ? extra(a) : ""}</span>`).join("") : `<span class="muted">ninguém</span>`;
+    return `<div class="res-n"><h3>Cromo ${n} <span class="muted" style="font-size:14px">${esc(groupOf(n))}</span></h3>
+      <div class="lab">Têm repetido (${dup.length})</div>${pills(dup, "dark", a => a.c[n] > 2 ? " ×" + (a.c[n] - 1) : "")}
+      <div class="lab">Têm (${has.length})</div>${pills(has, "")}
+      <div class="lab">Precisam (${need.length})</div>${need.length > 40 ? `<span class="muted">${need.length} pessoas</span>` : pills(need, "")}</div>`;
+  }).join("");
+  $("qOut").innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Resultado</h2><button class="btn ghost small" id="qCopy">Copiar resumo</button></div>${html}`;
+  $("qOut").classList.remove("hidden");
+  $("qCopy").onclick = () => navigator.clipboard.writeText(lines.join("\n")).then(() => toast("Resumo copiado"), () => toast("Não foi possível copiar"));
+}
+$("qGo").onclick = runSearch;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
+
+/* ---- Cadernetas e recuperação ---- */
+const fmtDT = t => t ? new Date(t).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+function renderAlbums() {
+  const q = $("albQ").value.trim().toLowerCase();
+  const list = ALL.filter(a => !q || a.name.toLowerCase().includes(q)).sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
+  $("albCount").textContent = `(${list.length})`;
+  $("albList").innerHTML = list.map(a => `
+    <details data-id="${a.id}">
+      <summary><span>${esc(a.name || "(sem nome)")}</span><span class="muted">${a.have}/${N} · ${a.dups} rep. · ${fmtDT(a.updated)}</span></summary>
+      <div class="body">
+        <p class="muted" style="margin:0 0 6px">Criada ${fmtDT(a.created)} · usada em ${a.act.d.length} dias · ${a.act.tr | 0} trocas registadas</p>
+        <p style="margin:6px 0"><b>Recuperar:</b> envia este link à família. Ao abri-lo, a caderneta volta a aparecer no telemóvel.</p>
+        <p style="margin:0 0 6px"><code>${esc(CFG.appUrl + "#f=" + a.id)}</code></p>
+        <div class="row"><button class="btn small" data-copy="${a.id}">Copiar link de recuperação</button></div>
+        ${a.hist.length ? `<p class="lab" style="margin-top:10px">Versões guardadas</p><p class="muted" style="margin:0">${a.hist.map(h => `${fmtDT(h.t)} · ${[...h.c].filter(x => x !== "0").length} cromos (${esc(h.why)})`).join("<br>")}</p><p class="muted">A família pode repor qualquer uma em Mais › Versões anteriores.</p>` : ""}
+      </div>
+    </details>`).join("") || `<p class="muted">Nenhuma caderneta encontrada.</p>`;
+}
+$("albQ").addEventListener("input", renderAlbums);
+$("albList").addEventListener("click", e => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  navigator.clipboard.writeText(`Link para recuperar a caderneta de cromos AAE (abre no telemóvel e confirma):\n${CFG.appUrl}#f=${b.dataset.copy}`).then(() => toast("Link copiado"), () => toast("Não foi possível copiar"));
+});
+
+/* ---- Navegação ---- */
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["stats", "search", "albums"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
+});
+if (auth) { show(true); loadAll(); } else show(false);
+</script>
+</body>
+</html>
