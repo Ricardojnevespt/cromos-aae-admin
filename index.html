@@ -78,6 +78,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
   <nav class="tabs">
     <button data-t="stats" class="on">Estatísticas</button>
     <button data-t="search">Quem tem?</button>
+    <button data-t="match">O que falta?</button>
     <button data-t="albums">Cadernetas</button>
     <button data-t="backup">Cópias</button>
   </nav>
@@ -100,6 +101,16 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
         <p class="muted" style="margin-bottom:0">Para cada número mostra quem o tem repetido (pode trocar), quem o tem e quem ainda precisa.</p>
       </div>
       <div class="card hidden" id="qOut"></div>
+    </section>
+
+    <section id="t-match" class="hidden">
+      <div class="card">
+        <h2>O que falta a alguém e quem tem repetido</h2>
+        <div class="row"><input id="mQ" class="txt" style="flex:1;min-width:180px" placeholder="Escreve o nome (ex: Mariana)" list="mNames" autocomplete="off"><button class="btn" id="mGo">Ver</button></div>
+        <datalist id="mNames"></datalist>
+        <p class="muted" style="margin:8px 0 0">Só consulta: não altera nenhuma caderneta.</p>
+      </div>
+      <div class="card hidden" id="mOut"></div>
     </section>
 
     <section id="t-backup" class="hidden">
@@ -197,7 +208,7 @@ async function loadAll() {
     RAW = raw;
     ALL = out.filter(a => a.have > 0 || a.name);
     $("loadedAt").textContent = `${ALL.length} cadernetas · atualizado às ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`;
-    renderStats(); renderAlbums(); if (!$("qOut").classList.contains("hidden")) runSearch();
+    renderStats(); renderAlbums(); renderMatchNames(); if (!$("qOut").classList.contains("hidden")) runSearch(); if (!$("mOut").classList.contains("hidden") && $("mQ").value.trim()) runMatch();
   } catch (e) {
     if (e.message === "NOAUTH") return;
     $("loadedAt").innerHTML = e.message === "SEM_PERMISSAO"
@@ -273,6 +284,45 @@ function runSearch() {
 $("qGo").onclick = runSearch;
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
 
+/* ---- O que falta? (match) — só leitura, usa os dados já carregados ---- */
+const nm = a => a.name || "(sem nome)";
+const ranges = arr => { const out = []; for (let i = 0; i < arr.length; i++) { let j = i; while (j + 1 < arr.length && arr[j + 1] === arr[j] + 1) j++; out.push(j > i + 1 ? arr[i] + "-" + arr[j] : j === i + 1 ? arr[i] + ", " + arr[j] : "" + arr[i]); i = j; } return out.join(", "); };
+function renderMatchNames() { $("mNames").innerHTML = ALL.slice().sort((a, b) => nm(a).localeCompare(nm(b), "pt")).map(a => `<option value="${esc(nm(a))}">`).join(""); }
+function runMatch() {
+  const q = $("mQ").value.trim().toLowerCase();
+  if (!q) { toast("Escreve um nome."); return; }
+  let hits = ALL.filter(a => nm(a).toLowerCase() === q);
+  if (!hits.length) hits = ALL.filter(a => nm(a).toLowerCase().includes(q));
+  const out = $("mOut"); out.classList.remove("hidden");
+  if (!hits.length) { out.innerHTML = `<p class="muted">Ninguém com esse nome.</p>`; return; }
+  if (hits.length > 1) {
+    out.innerHTML = `<h2>Várias pessoas com esse nome</h2>` + hits.map(a => `<button class="btn ghost small" style="margin:3px" data-pick="${a.id}">${esc(nm(a))} · ${a.have} cromos</button>`).join("");
+    return;
+  }
+  showMatch(hits[0]);
+}
+function showMatch(me) {
+  const miss = [], myDup = [];
+  for (let n = 1; n <= N; n++) { if (!me.c[n]) miss.push(n); else if (me.c[n] > 1) myDup.push(n); }
+  const others = ALL.filter(o => o.id !== me.id).map(o => ({ o, give: miss.filter(n => o.c[n] > 1), back: myDup.filter(n => !o.c[n]) }))
+    .filter(x => x.give.length).sort((a, b) => b.give.length - a.give.length || b.back.length - a.back.length);
+  const covered = new Set(); others.forEach(x => x.give.forEach(n => covered.add(n)));
+  const none = miss.filter(n => !covered.has(n));
+  const lines = [`${nm(me)}: tem ${me.have} de ${N}, faltam ${miss.length}. Há ${covered.size} que outros têm repetidos:`];
+  others.forEach(x => lines.push(`- ${nm(x.o)} tem repetidos: ${ranges(x.give)}` + (x.back.length ? ` (e precisa de: ${ranges(x.back)})` : "")));
+  $("mOut").innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(nm(me))}</h2><button class="btn ghost small" id="mCopy">Copiar resumo</button></div>
+    <p style="margin:8px 0">Tem <b>${me.have}</b> de ${N} · faltam <b>${miss.length}</b> · tem ${myDup.length} repetidos para trocar.</p>
+    <p style="margin:8px 0"><b>${covered.size}</b> dos que faltam estão repetidos em ${others.length} ${others.length === 1 ? "pessoa" : "pessoas"}.</p>
+    ${others.map(x => `<div class="res-n"><h3>${esc(nm(x.o))} <span class="muted" style="font-size:14px">${x.give.length} para dar</span></h3>
+      <div class="lab">Tem repetidos que faltam a ${esc(nm(me))}</div>${x.give.map(n => `<span class="pill dark" title="${esc(groupOf(n))}">${n}${x.o.c[n] > 2 ? " ×" + (x.o.c[n] - 1) : ""}</span>`).join("")}
+      <div class="lab">${esc(nm(me))} pode dar em troca</div>${x.back.length ? x.back.map(n => `<span class="pill">${n}</span>`).join("") : `<span class="muted">nada (não tem repetidos que lhe faltem)</span>`}</div>`).join("") || `<p class="muted">Ninguém tem repetidos dos que faltam.</p>`}
+    <div class="lab" style="margin-top:12px">Ninguém tem repetido (${none.length})</div><p class="muted" style="margin:4px 0 0">${none.length ? ranges(none) : "—"}</p>`;
+  $("mCopy").onclick = () => navigator.clipboard.writeText(lines.join("\n")).then(() => toast("Resumo copiado"), () => toast("Não foi possível copiar"));
+}
+$("mGo").onclick = runMatch;
+$("mQ").addEventListener("keydown", e => { if (e.key === "Enter") runMatch(); });
+$("mOut").addEventListener("click", e => { const b = e.target.closest("[data-pick]"); if (b) { const a = ALL.find(x => x.id === b.dataset.pick); if (a) showMatch(a); } });
+
 /* ---- Cadernetas e recuperação ---- */
 const fmtDT = t => t ? new Date(t).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
 function renderAlbums() {
@@ -344,7 +394,7 @@ $("bkRestore").onclick = async () => {
 document.querySelector(".tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  ["stats", "search", "albums", "backup"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
+  ["stats", "search", "match", "albums", "backup"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
 });
 show(false);
 </script>
